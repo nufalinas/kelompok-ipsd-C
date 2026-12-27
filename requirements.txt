@@ -1,0 +1,5 @@
+streamlit
+pandas
+sqlalchemy
+psycopgy2-binary
+plotly
