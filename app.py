@@ -1,7 +1,10 @@
 import streamlit as st
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import 
+OperationalError
+st.write("Secrets terbaca:", list(st.secrets.keys()))
+st.stop()
 
 cfg = st.secrets["postgres"]
 url = URL.create(
