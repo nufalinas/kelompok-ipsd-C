@@ -122,6 +122,56 @@ with col_right:
         if len(map_df) > 0:
             st.map(map_df)
 
+# ---------- Grafik tambahan (mengikuti filter) ----------
+if len(filtered) > 0:
+    data = filtered.copy()
+    waktu = pd.to_datetime(data["event_time"], utc=True).dt.tz_convert("Asia/Jakarta")
+
+    st.subheader("Jumlah Gempa Berdasarkan Waktu (WIB)")
+    # data sedikit hari -> tampilkan per jam
+    per_jam = waktu.dt.date.nunique() < 3
+    tren = (
+        waktu.dt.floor("h" if per_jam else "D")
+        .value_counts()
+        .sort_index()
+        .rename_axis("waktu")
+        .reset_index(name="jumlah")
+    )
+    st.plotly_chart(px.line(tren, x="waktu", y="jumlah", markers=True), width="stretch")
+
+    kiri, kanan = st.columns(2)
+    with kiri:
+        st.subheader("Distribusi Magnitudo")
+        st.plotly_chart(px.histogram(data, x="magnitude", nbins=20), width="stretch")
+    with kanan:
+        st.subheader("Kategori Kedalaman")
+        urutan = ["Dangkal (<70 km)", "Menengah (70-300 km)", "Dalam (>300 km)"]
+        kategori = pd.cut(
+            data["depth_km"],
+            bins=[float("-inf"), 70, 300, float("inf")],
+            labels=urutan,
+            right=False,
+        )
+        dalam = kategori.value_counts().reindex(urutan).rename_axis("kategori").reset_index(name="jumlah")
+        st.plotly_chart(px.bar(dalam, x="kategori", y="jumlah", text="jumlah"), width="stretch")
+
+    kiri, kanan = st.columns(2)
+    with kiri:
+        st.subheader("10 Wilayah dengan Gempa Terbanyak")
+        wilayah = (
+            data["place"].fillna("Unknown").str.split(",").str[-1].str.strip()
+            .value_counts().head(10).rename_axis("wilayah").reset_index(name="jumlah")
+        )
+        fig = px.bar(wilayah, x="jumlah", y="wilayah", orientation="h", text="jumlah")
+        fig.update_yaxes(autorange="reversed")
+        st.plotly_chart(fig, width="stretch")
+    with kanan:
+        st.subheader("Magnitudo vs Kedalaman")
+        st.plotly_chart(
+            px.scatter(data, x="depth_km", y="magnitude", hover_name="place"),
+            width="stretch",
+        )
+
 st.subheader("Cleaned Earthquake Records")
 st.dataframe(filtered, width="stretch")
 
